@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ByteStore — Gestión de Equipos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="brand">
+        <span class="brand-badge">ADSO 3409609</span>
+        <span class="brand-name">ByteStore</span>
+      </div>
+
+      <ul class="nav-links">
+        <li><button type="button" class="nav-btn active" data-filter="todos">Inventario</button></li>
+        <li><button type="button" class="nav-btn" data-filter="vitrina">En Vitrina</button></li>
+        <li><button type="button" class="nav-btn" data-filter="bodega">Bodega</button></li>
+        <li><button type="button" class="nav-btn cta-btn" id="btn-ir-formulario">Ingresar Equipo</button></li>
+      </ul>
+
+      <div class="contador-box">
+        Total registrados: <strong id="contador-equipos">0</strong>
+      </div>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <aside class="form-panel" id="panel-formulario">
+      <h2>Ingresar Equipo</h2>
+      <form id="form-equipo">
+        <div class="campo">
+          <label for="equipo">Equipo</label>
+          <input type="text" id="equipo" name="equipo" placeholder="Ej. Laptop Gamer ASUS TUF" required />
+        </div>
+
+        <div class="campo">
+          <label for="especificaciones">Especificaciones</label>
+          <textarea id="especificaciones" name="especificaciones" rows="3" placeholder="Ej. Ryzen 7, 16GB RAM, RTX 4060, 1TB SSD" required></textarea>
+        </div>
+
+        <div class="campo">
+          <label for="precio">Precio (COP)</label>
+          <input type="number" id="precio" name="precio" min="1" step="0.01" placeholder="Ej. 4200000" required />
+        </div>
+
+        <div class="campo-check">
+          <input type="checkbox" id="en_vitrina" name="en_vitrina" checked />
+          <label for="en_vitrina">Disponible en vitrina</label>
+        </div>
+
+        <button type="submit" class="btn-guardar">Guardar Equipo</button>
+      </form>
+      <p id="mensaje-estado" class="mensaje-estado" aria-live="polite"></p>
+    </aside>
+
+    <section class="catalogo-panel">
+      <div class="catalogo-header">
+        <h1 id="titulo-vista">Inventario General</h1>
+        <span id="subtitulo-vista" class="subtitulo">Mostrando equipos en MongoDB</span>
+      </div>
+
+      <div id="grid-equipos" class="cards-grid"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

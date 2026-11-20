@@ -1,0 +1,303 @@
+:root {
+  --bg: #f3f6fa;
+  --surface: #ffffff;
+  --navy: #0f294a;
+  --navy-light: #1d4373;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --vitrina-bg: #dcfce7;
+  --vitrina-text: #166534;
+  --bodega-bg: #fef3c7;
+  --bodega-text: #92400e;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.navbar {
+  background-color: var(--navy);
+  color: #ffffff;
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.brand-badge {
+  background-color: var(--navy-light);
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.brand-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nav-btn {
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid transparent;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+  background-color: var(--navy-light);
+  color: #ffffff;
+}
+
+.cta-btn {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.cta-btn:hover {
+  background-color: var(--accent-hover);
+}
+
+.contador-box {
+  background-color: var(--navy-light);
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.layout {
+  max-width: 1280px;
+  margin: 1.75rem auto;
+  padding: 0 1.25rem;
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.form-panel,
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 41, 74, 0.05);
+}
+
+.form-panel {
+  padding: 1.25rem;
+  position: sticky;
+  top: 1rem;
+}
+
+.form-panel h2 {
+  font-size: 1.15rem;
+  margin-bottom: 1rem;
+  color: var(--navy);
+}
+
+.campo {
+  margin-bottom: 0.9rem;
+}
+
+.campo label {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.campo input,
+.campo textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-family: inherit;
+}
+
+.campo-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.btn-guardar {
+  width: 100%;
+  background-color: var(--accent);
+  color: #ffffff;
+  border: none;
+  padding: 0.65rem 1rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-guardar:hover {
+  background-color: var(--accent-hover);
+}
+
+.mensaje-estado {
+  margin-top: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--vitrina-text);
+  min-height: 1.2rem;
+}
+
+.catalogo-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.catalogo-header h1 {
+  font-size: 1.4rem;
+  color: var(--navy);
+}
+
+.subtitulo {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.card-titulo {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge-vitrina {
+  background-color: var(--vitrina-bg);
+  color: var(--vitrina-text);
+}
+
+.badge-bodega {
+  background-color: var(--bodega-bg);
+  color: var(--bodega-text);
+}
+
+.card-specs {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.card-precio {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.card-acciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.btn-estado,
+.btn-eliminar {
+  flex: 1;
+  padding: 0.48rem 0.65rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-estado {
+  background-color: #e2e8f0;
+  color: var(--text);
+}
+
+.btn-estado:hover {
+  background-color: #cbd5e1;
+}
+
+.btn-eliminar {
+  background-color: var(--danger);
+  color: #ffffff;
+}
+
+.btn-eliminar:hover {
+  background-color: var(--danger-hover);
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .form-panel {
+    position: static;
+  }
+}
