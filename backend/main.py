@@ -1,9 +1,10 @@
+from typing import Optional
+
 from bson import ObjectId
 from bson.errors import InvalidId
+from database import equipos_collection
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-
-from database import equipos_collection
 from models import (
     DispositivoCreate,
     DispositivoResponse,
