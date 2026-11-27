@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8000/equipos";
+const API_URL = "https://bytestore-k82g.onrender.com/equipos";
 const FALLBACK_IMG = "https://via.placeholder.com/300x180?text=Sin+Imagen";
 
 const gridEquipos = document.getElementById("grid-equipos");
