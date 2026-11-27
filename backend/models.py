@@ -7,6 +7,11 @@ class DispositivoBase(BaseModel):
     especificaciones: str = Field(..., min_length=2, max_length=400)
     precio: float = Field(..., gt=0)
     en_vitrina: bool = True
+    imagen_url: str = Field(..., min_length=1, max_length=500)
+
+
+class Dispositivo(DispositivoBase):
+    pass
 
 
 class DispositivoCreate(DispositivoBase):
@@ -28,4 +33,5 @@ def serializar_dispositivo(doc: dict) -> dict:
         "especificaciones": doc.get("especificaciones", ""),
         "precio": doc.get("precio", 0),
         "en_vitrina": bool(doc.get("en_vitrina", True)),
+        "imagen_url": doc.get("imagen_url", ""),
     }
