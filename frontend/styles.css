@@ -22,6 +22,12 @@
   padding: 0;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg);
@@ -44,6 +50,21 @@ body {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+}
+
+/* Ajuste de tamaño del logo de ByteStore: al ser horizontal/panorámico con fondo oscuro,
+   se fija la altura en 38px con ancho automático y object-fit: contain para no deformarlo */
+.brand-logo {
+  height: 38px;
+  width: auto;
+  max-width: 190px;
+  object-fit: contain;
+  border-radius: 6px;
+  display: block;
+}
+
+.brand-logo[src=""] {
+  display: none;
 }
 
 .brand-badge {
@@ -105,7 +126,7 @@ body {
   margin: 1.75rem auto;
   padding: 0 1.25rem;
   display: grid;
-  grid-template-columns: 330px 1fr;
+  grid-template-columns: 1fr;
   gap: 1.5rem;
   align-items: start;
 }
@@ -119,9 +140,14 @@ body {
 }
 
 .form-panel {
-  padding: 1.25rem;
-  position: sticky;
-  top: 1rem;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.oculto {
+  display: none;
 }
 
 .form-panel h2 {
@@ -151,12 +177,24 @@ body {
   font-family: inherit;
 }
 
+.campo input:disabled,
+.campo textarea:disabled {
+  background-color: #f1f5f9;
+  cursor: not-allowed;
+}
+
 .campo-check {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 1rem;
   font-size: 0.9rem;
+}
+
+.form-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
 .btn-guardar {
@@ -171,8 +209,24 @@ body {
   cursor: pointer;
 }
 
-.btn-guardar:hover {
+.btn-guardar:hover:not(:disabled) {
   background-color: var(--accent-hover);
+}
+
+.btn-cancelar {
+  width: 100%;
+  background-color: #e2e8f0;
+  color: var(--text);
+  border: none;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-cancelar:hover:not(:disabled) {
+  background-color: #cbd5e1;
 }
 
 .mensaje-estado {
@@ -203,7 +257,7 @@ body {
 
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 
@@ -213,6 +267,16 @@ body {
   flex-direction: column;
   justify-content: space-between;
   gap: 0.9rem;
+  min-width: 0;
+}
+
+.card-img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+  background-color: #f1f5f9;
+  display: block;
 }
 
 .card-top {
@@ -226,6 +290,7 @@ body {
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--navy);
+  overflow-wrap: anywhere;
 }
 
 .badge {
@@ -249,6 +314,7 @@ body {
 .card-specs {
   font-size: 0.9rem;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .card-precio {
@@ -292,12 +358,33 @@ body {
   background-color: var(--danger-hover);
 }
 
-@media (max-width: 860px) {
-  .layout {
+@media (max-width: 1024px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    padding: 0.75rem 1rem;
+  }
+
+  .brand-logo {
+    height: 32px;
+    max-width: 150px;
+  }
+
+  .cards-grid {
     grid-template-columns: 1fr;
   }
 
-  .form-panel {
-    position: static;
+  .card-acciones {
+    flex-direction: column;
+  }
+}
+
+@media (min-width: 1440px) {
+  .cards-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

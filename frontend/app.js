@@ -1,13 +1,18 @@
 const API_URL = "http://localhost:8000/equipos";
+const FALLBACK_IMG = "https://via.placeholder.com/300x180?text=Sin+Imagen";
 
 const gridEquipos = document.getElementById("grid-equipos");
 const contadorEquipos = document.getElementById("contador-equipos");
+const panelFormulario = document.getElementById("panel-formulario");
+const catalogoPanel = document.getElementById("catalogo-panel");
 const formEquipo = document.getElementById("form-equipo");
 const mensajeEstado = document.getElementById("mensaje-estado");
 const tituloVista = document.getElementById("titulo-vista");
 const navButtons = document.querySelectorAll(".nav-btn[data-filter]");
 const btnIrFormulario = document.getElementById("btn-ir-formulario");
+const btnCancelarFormulario = document.getElementById("btn-cancelar-formulario");
 
+let todosLosRegistros = [];
 let filtroActual = "todos";
 
 function formatearPrecio(valor) {
@@ -18,37 +23,68 @@ function formatearPrecio(valor) {
   }).format(valor);
 }
 
-async function actualizarContadorTotal() {
-  try {
-    const res = await fetch(API_URL);
-    if (!res.ok) throw new Error("Error al consultar total");
-    const todos = await res.json();
-    contadorEquipos.textContent = todos.length;
-  } catch (error) {
-    console.error(error);
+function establecerEstadoFormulario(habilitado) {
+  const controles = formEquipo.querySelectorAll("input, textarea, button");
+  controles.forEach((control) => {
+    control.disabled = !habilitado;
+  });
+}
+
+function ocultarFormularioYMostrarCatalogo(limpiarMensaje = true) {
+  formEquipo.reset();
+  document.getElementById("en_vitrina").checked = true;
+  establecerEstadoFormulario(false);
+  panelFormulario.classList.add("oculto");
+  catalogoPanel.classList.remove("oculto");
+  if (limpiarMensaje) {
+    mensajeEstado.textContent = "";
   }
 }
 
-async function cargarEquipos(filtro = filtroActual) {
-  filtroActual = filtro;
-  let url = API_URL;
+function mostrarFormularioYOcultarCatalogo() {
+  mensajeEstado.textContent = "";
+  catalogoPanel.classList.add("oculto");
+  panelFormulario.classList.remove("oculto");
+  establecerEstadoFormulario(true);
+  document.getElementById("equipo").focus();
+}
 
+function filtrarRegistros(registros, filtro) {
   if (filtro === "vitrina") {
-    url = `${API_URL}?en_vitrina=true`;
+    return registros.filter((item) => Boolean(item.en_vitrina) === true);
+  }
+  if (filtro === "bodega") {
+    return registros.filter((item) => Boolean(item.en_vitrina) === false);
+  }
+  return registros;
+}
+
+function actualizarTituloFiltro(filtro) {
+  if (filtro === "vitrina") {
     tituloVista.textContent = "Equipos en Vitrina";
   } else if (filtro === "bodega") {
-    url = `${API_URL}?en_vitrina=false`;
     tituloVista.textContent = "Equipos en Bodega";
   } else {
     tituloVista.textContent = "Inventario General";
   }
+}
+
+function aplicarFiltro(filtro = filtroActual) {
+  filtroActual = filtro;
+  actualizarTituloFiltro(filtro);
+  const filtrados = filtrarRegistros(todosLosRegistros, filtro);
+  renderizarTarjetas(filtrados);
+}
+
+async function cargarEquipos(filtro = filtroActual) {
+  filtroActual = filtro;
 
   try {
-    const res = await fetch(url);
+    const res = await fetch(API_URL);
     if (!res.ok) throw new Error("No se pudieron cargar los equipos");
-    const equipos = await res.json();
-    renderizarTarjetas(equipos);
-    await actualizarContadorTotal();
+    todosLosRegistros = await res.json();
+    contadorEquipos.textContent = todosLosRegistros.length;
+    aplicarFiltro(filtroActual);
   } catch (error) {
     gridEquipos.innerHTML = `<p>Error conectando con el servidor: ${error.message}</p>`;
   }
@@ -65,9 +101,16 @@ function renderizarTarjetas(equipos) {
       const badgeClass = item.en_vitrina ? "badge-vitrina" : "badge-bodega";
       const textoEstado = item.en_vitrina ? "En Vitrina" : "Bodega";
       const textoBoton = item.en_vitrina ? "Mover a Bodega" : "Pasar a Vitrina";
+      const imgSrc = item.imagen_url && item.imagen_url.trim() ? item.imagen_url.trim() : FALLBACK_IMG;
 
       return `
         <article class="card">
+          <img
+            src="${escaparHtml(imgSrc)}"
+            alt="${escaparHtml(item.equipo)}"
+            class="card-img"
+            onerror="this.src='${FALLBACK_IMG}'"
+          />
           <div class="card-top">
             <h3 class="card-titulo">${escaparHtml(item.equipo)}</h3>
             <span class="badge ${badgeClass}">${textoEstado}</span>
@@ -98,7 +141,7 @@ function renderizarTarjetas(equipos) {
 
 function escaparHtml(texto) {
   const div = document.createElement("div");
-  div.textContent = texto;
+  div.textContent = texto ?? "";
   return div.innerHTML;
 }
 
@@ -110,6 +153,7 @@ formEquipo.addEventListener("submit", async (e) => {
     especificaciones: document.getElementById("especificaciones").value.trim(),
     precio: Number(document.getElementById("precio").value),
     en_vitrina: document.getElementById("en_vitrina").checked,
+    imagen_url: document.getElementById("imagen-url").value.trim(),
   };
 
   try {
@@ -124,10 +168,8 @@ formEquipo.addEventListener("submit", async (e) => {
       throw new Error(errData.detail || "No se pudo guardar el equipo");
     }
 
-    formEquipo.reset();
-    document.getElementById("en_vitrina").checked = true;
-    mensajeEstado.textContent = "Equipo guardado correctamente.";
     await cargarEquipos(filtroActual);
+    ocultarFormularioYMostrarCatalogo(true);
   } catch (error) {
     mensajeEstado.textContent = `Error: ${error.message}`;
   }
@@ -163,13 +205,20 @@ navButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     navButtons.forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    cargarEquipos(btn.dataset.filter);
+    ocultarFormularioYMostrarCatalogo(true);
+    aplicarFiltro(btn.dataset.filter);
   });
 });
 
 btnIrFormulario.addEventListener("click", () => {
-  document.getElementById("equipo").focus();
-  document.getElementById("panel-formulario").scrollIntoView({ behavior: "smooth" });
+  mostrarFormularioYOcultarCatalogo();
 });
 
-cargarEquipos("todos");
+btnCancelarFormulario.addEventListener("click", () => {
+  ocultarFormularioYMostrarCatalogo(true);
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  ocultarFormularioYMostrarCatalogo(true);
+  cargarEquipos("todos");
+});
