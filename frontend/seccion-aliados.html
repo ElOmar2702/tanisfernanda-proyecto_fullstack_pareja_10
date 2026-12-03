@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seccion De Aliados</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+   <header>
+    <nav class="navbar">
+      <div class="brand">
+        <img
+          src="imagenes/BS.jpeg"
+          alt="Logo ByteStore"
+          id="logo-bytestore"
+          class="brand-logo"
+        />
+        
+      </div>
+
+      <ul class="nav-links">
+        <li><a href="index.html" class="nav-btn1">Inventario</a></li>
+        <li><a href="index.html" class="nav-btn1">En Vitrina</a></li>
+        <li><a href="index.html" class="nav-btn1">Bodega</a></li>
+        <li><a href="seccion-aliados.html" class="nav-btn1">Aliados</a></li>
+        <li><a href="index.html" class="nav-btn1 cta-btn" id="btn-ir-formulario">Ingresar Equipo</a></li>
+      </ul>
+
+      <div class="contador-box" style="background-color: #0f294a; color: #0f294a;">
+        Total registrados <br>
+      </div>
+    </nav>
+  </header>
+<main>
+
+<section id="seccion-aliados" class="seccion-externa">
+  <div class="encabezado-aliados">
+    <div>
+      <span class="badge-externo">API Externa Conectada</span>
+      <h2>Servicios Recomendados (Empresa Aliada)</h2>
+      <p>Información sincronizada en tiempo real desde el servidor público de nuestro aliado comercial.</p>
+    </div>
+    <button id="btn-recargar-aliados" class="btn-secundario" type="button">
+      Actualizar Aliados
+    </button>
+  </div>
+
+  <div id="estado-aliados" class="mensaje-estado">
+    Conectando con el servidor externo del aliado...
+  </div>
+
+  <div id="contenedor-aliados" class="grid-tarjetas"></div>
+</section>
+
+</main>
+</body>
+</html>

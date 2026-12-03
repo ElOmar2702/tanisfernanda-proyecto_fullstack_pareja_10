@@ -23,6 +23,7 @@
         <li><button type="button" class="nav-btn active" data-filter="todos">Inventario</button></li>
         <li><button type="button" class="nav-btn" data-filter="vitrina">En Vitrina</button></li>
         <li><button type="button" class="nav-btn" data-filter="bodega">Bodega</button></li>
+        <li><a href="seccion-aliados.html" class="nav-btn1">Aliados</a></li>
         <li><button type="button" class="nav-btn cta-btn" id="btn-ir-formulario">Ingresar Equipo</button></li>
       </ul>
 
@@ -77,6 +78,25 @@
 
       <div id="grid-equipos" class="cards-grid"></div>
     </section>
+
+    <section id="seccion-aliados" class="seccion-externa">
+  <div class="encabezado-aliados">
+    <div>
+      <span class="badge-externo">API Externa Conectada</span>
+      <h2>Servicios Recomendados (Empresa Aliada)</h2>
+      <p>Información sincronizada en tiempo real desde el servidor público de nuestro aliado comercial.</p>
+    </div>
+    <button id="btn-recargar-aliados" class="btn-secundario" type="button">
+      Actualizar Aliados
+    </button>
+  </div>
+
+  <div id="estado-aliados" class="mensaje-estado">
+    Conectando con el servidor externo del aliado...
+  </div>
+
+  <div id="contenedor-aliados" class="grid-tarjetas"></div>
+</section>
   </main>
 
   <script src="app.js"></script>
