@@ -146,35 +146,37 @@ function escaparHtml(texto) {
   return div.innerHTML;
 }
 
-formEquipo.addEventListener("submit", async (e) => {
-  e.preventDefault();
+if (formEquipo) {
+  formEquipo.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-  const nuevoEquipo = {
-    equipo: document.getElementById("equipo").value.trim(),
-    especificaciones: document.getElementById("especificaciones").value.trim(),
-    precio: Number(document.getElementById("precio").value),
-    en_vitrina: document.getElementById("en_vitrina").checked,
-    imagen_url: document.getElementById("imagen-url").value.trim(),
-  };
+    const nuevoEquipo = {
+      equipo: document.getElementById("equipo").value.trim(),
+      especificaciones: document.getElementById("especificaciones").value.trim(),
+      precio: Number(document.getElementById("precio").value),
+      en_vitrina: document.getElementById("en_vitrina").checked,
+      imagen_url: document.getElementById("imagen-url").value.trim(),
+    };
 
-  try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(nuevoEquipo),
-    });
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(nuevoEquipo),
+      });
 
-    if (!res.ok) {
-      const errData = await res.json();
-      throw new Error(errData.detail || "No se pudo guardar el equipo");
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.detail || "No se pudo guardar el equipo");
+      }
+
+      await cargarEquipos(filtroActual);
+      ocultarFormularioYMostrarCatalogo(true);
+    } catch (error) {
+      mensajeEstado.textContent = `Error: ${error.message}`;
     }
-
-    await cargarEquipos(filtroActual);
-    ocultarFormularioYMostrarCatalogo(true);
-  } catch (error) {
-    mensajeEstado.textContent = `Error: ${error.message}`;
-  }
-});
+  });
+}
 
 async function cambiarEstado(id, nuevoEstadoEnVitrina) {
   try {
@@ -202,22 +204,24 @@ async function eliminarEquipo(id) {
   }
 }
 
-navButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    navButtons.forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    ocultarFormularioYMostrarCatalogo(true);
-    aplicarFiltro(btn.dataset.filter);
+if (formEquipo) {
+  navButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      navButtons.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      ocultarFormularioYMostrarCatalogo(true);
+      aplicarFiltro(btn.dataset.filter);
+    });
   });
-});
 
-btnIrFormulario.addEventListener("click", () => {
-  mostrarFormularioYOcultarCatalogo();
-});
+  btnIrFormulario.addEventListener("click", () => {
+    mostrarFormularioYOcultarCatalogo();
+  });
 
-btnCancelarFormulario.addEventListener("click", () => {
-  ocultarFormularioYMostrarCatalogo(true);
-});
+  btnCancelarFormulario.addEventListener("click", () => {
+    ocultarFormularioYMostrarCatalogo(true);
+  });
+}
 
 async function cargarServiciosAliados() {
   const contenedorAliados = document.getElementById("contenedor-aliados");
@@ -226,7 +230,7 @@ async function cargarServiciosAliados() {
   if (!contenedorAliados || !estadoAliados) return;
 
   estadoAliados.style.display = "block";
-  estadoAliados.textContent = "Consultando catálogo en vivo del servidor aliado...";
+  estadoAliados.textContent = "Consultando productos del servidor aliado...";
   contenedorAliados.innerHTML = "";
 
   try {
@@ -235,53 +239,88 @@ async function cargarServiciosAliados() {
       throw new Error(`El servidor aliado respondió con estado HTTP ${respuesta.status}`);
     }
 
-    const datosExternos = await respuesta.json();
-    if (!Array.isArray(datosExternos) || datosExternos.length === 0) {
-      estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene registros publicados.";
+    const respuestaAliado = await respuesta.json();
+    const productos = Array.isArray(respuestaAliado)
+      ? respuestaAliado
+      : respuestaAliado.value;
+    if (!Array.isArray(productos)) {
+      throw new Error("La respuesta del servidor aliado no contiene una lista de productos");
+    }
+
+    if (productos.length === 0) {
+      estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene productos publicados.";
       return;
     }
 
     estadoAliados.style.display = "none";
-    const muestraAliados = datosExternos.slice(0, 4);
-
-    muestraAliados.forEach((item) => {
-      const titulo = item.prenda || "Servicio Aliado";
+    productos.forEach((item) => {
+      const titulo = item.prenda || "Producto Aliado";
       const detalle = item.talla ? `Talla: ${item.talla}` : "Disponible en red";
-      const valor = item.precio || "";
-      const imagen = item.imagen_url || FALLBACK_IMG;
 
       const tarjeta = document.createElement("article");
       tarjeta.className = "card tarjeta-aliada";
-      tarjeta.innerHTML = `
-        <span class="etiqueta-origen">Aliado Externo</span>
-        <img
-          src="${imagen}"
-          alt="${titulo}"
-          class="card-img"
-          onerror="this.src='${FALLBACK_IMG}'"
-        />
-        <div class="card-body">
-          <h3>${titulo}</h3>
-          <p>${detalle}</p>
-          ${valor ? `<p class="precio"><strong>Valor:</strong> $${valor}</p>` : ""}
-        </div>
-      `;
+      const etiqueta = document.createElement("span");
+      etiqueta.className = "etiqueta-origen";
+      etiqueta.textContent = "Aliado Externo";
+
+      const imagen = document.createElement("img");
+      imagen.className = "card-img";
+      imagen.alt = titulo;
+      imagen.src = FALLBACK_IMG;
+      if (typeof item.imagen_url === "string") {
+        try {
+          const urlImagen = new URL(item.imagen_url);
+          if (urlImagen.protocol === "https:" || urlImagen.protocol === "http:") {
+            imagen.src = urlImagen.href;
+          }
+        } catch {
+          imagen.src = FALLBACK_IMG;
+        }
+      }
+      imagen.addEventListener("error", () => {
+        imagen.src = FALLBACK_IMG;
+      }, { once: true });
+
+      const cuerpo = document.createElement("div");
+      cuerpo.className = "card-body";
+
+      const encabezado = document.createElement("h3");
+      encabezado.textContent = titulo;
+      cuerpo.appendChild(encabezado);
+
+      const descripcion = document.createElement("p");
+      descripcion.textContent = detalle;
+      cuerpo.appendChild(descripcion);
+
+      const precio = Number(item.precio);
+      if (item.precio !== null && item.precio !== undefined && item.precio !== "" && Number.isFinite(precio)) {
+        const textoPrecio = document.createElement("p");
+        textoPrecio.className = "precio";
+        const etiquetaPrecio = document.createElement("strong");
+        etiquetaPrecio.textContent = "Valor: ";
+        textoPrecio.append(etiquetaPrecio, document.createTextNode(formatearPrecio(precio)));
+        cuerpo.appendChild(textoPrecio);
+      }
+
+      tarjeta.append(etiqueta, imagen, cuerpo);
 
       contenedorAliados.appendChild(tarjeta);
     });
   } catch (error) {
     console.error("Error de interoperabilidad con API aliada:", error);
     estadoAliados.style.display = "block";
-    estadoAliados.innerHTML = `
-      No fue posible cargar los servicios aliados en este momento (el servidor externo puede estar iniciando).
-      <br><small>Detalle técnico: ${error.message}</small>
-    `;
+    estadoAliados.textContent = `No fue posible cargar los productos aliados en este momento. Detalle técnico: ${
+      error instanceof Error ? error.message : String(error)
+    }`;
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  ocultarFormularioYMostrarCatalogo(true);
-  cargarEquipos("todos");
+  if (formEquipo) {
+    ocultarFormularioYMostrarCatalogo(true);
+    cargarEquipos("todos");
+  }
+
   cargarServiciosAliados();
 
   const btnRecargarAliados = document.getElementById("btn-recargar-aliados");
