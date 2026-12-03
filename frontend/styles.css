@@ -138,6 +138,14 @@ body {
   font-size: 0.9rem;
 }
 
+.contador-box1 {
+  background-color: var(--navy-light);
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  width: 150px;
+}
+
 .layout {
   max-width: 1280px;
   margin: 1.75rem auto;
