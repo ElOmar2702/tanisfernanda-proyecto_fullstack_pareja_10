@@ -1,4 +1,5 @@
 const API_URL = "https://bytestore-k82g.onrender.com/equipos";
+const API_ALIADO_URL = "https://trabajo-articulo-moda.onrender.com/prendas";     
 const FALLBACK_IMG = "https://via.placeholder.com/300x180?text=Sin+Imagen";
 
 const gridEquipos = document.getElementById("grid-equipos");
@@ -218,7 +219,73 @@ btnCancelarFormulario.addEventListener("click", () => {
   ocultarFormularioYMostrarCatalogo(true);
 });
 
+async function cargarServiciosAliados() {
+  const contenedorAliados = document.getElementById("contenedor-aliados");
+  const estadoAliados = document.getElementById("estado-aliados");
+
+  if (!contenedorAliados || !estadoAliados) return;
+
+  estadoAliados.style.display = "block";
+  estadoAliados.textContent = "Consultando catálogo en vivo del servidor aliado...";
+  contenedorAliados.innerHTML = "";
+
+  try {
+    const respuesta = await fetch(API_ALIADO_URL);
+    if (!respuesta.ok) {
+      throw new Error(`El servidor aliado respondió con estado HTTP ${respuesta.status}`);
+    }
+
+    const datosExternos = await respuesta.json();
+    if (!Array.isArray(datosExternos) || datosExternos.length === 0) {
+      estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene registros publicados.";
+      return;
+    }
+
+    estadoAliados.style.display = "none";
+    const muestraAliados = datosExternos.slice(0, 4);
+
+    muestraAliados.forEach((item) => {
+      const titulo = item.prenda || "Servicio Aliado";
+      const detalle = item.talla ? `Talla: ${item.talla}` : "Disponible en red";
+      const valor = item.precio || "";
+      const imagen = item.imagen_url || FALLBACK_IMG;
+
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "card tarjeta-aliada";
+      tarjeta.innerHTML = `
+        <span class="etiqueta-origen">Aliado Externo</span>
+        <img
+          src="${imagen}"
+          alt="${titulo}"
+          class="card-img"
+          onerror="this.src='${FALLBACK_IMG}'"
+        />
+        <div class="card-body">
+          <h3>${titulo}</h3>
+          <p>${detalle}</p>
+          ${valor ? `<p class="precio"><strong>Valor:</strong> $${valor}</p>` : ""}
+        </div>
+      `;
+
+      contenedorAliados.appendChild(tarjeta);
+    });
+  } catch (error) {
+    console.error("Error de interoperabilidad con API aliada:", error);
+    estadoAliados.style.display = "block";
+    estadoAliados.innerHTML = `
+      No fue posible cargar los servicios aliados en este momento (el servidor externo puede estar iniciando).
+      <br><small>Detalle técnico: ${error.message}</small>
+    `;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   ocultarFormularioYMostrarCatalogo(true);
   cargarEquipos("todos");
+  cargarServiciosAliados();
+
+  const btnRecargarAliados = document.getElementById("btn-recargar-aliados");
+  if (btnRecargarAliados) {
+    btnRecargarAliados.addEventListener("click", cargarServiciosAliados);
+  }
 });
