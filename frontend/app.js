@@ -11,6 +11,7 @@ const herramientasAdmin = document.getElementById("herramientas-admin");
 const mensajeCatalogo = document.getElementById("mensaje-catalogo");
 const mensajeEquipo = document.getElementById("mensaje-equipo");
 const mensajeVenta = document.getElementById("mensaje-venta");
+const listaVentas = document.getElementById("lista-ventas");
 const tituloVista = document.getElementById("titulo-vista");
 const selectorEquipoVenta = document.getElementById("dispositivo-id");
 const botonesFiltro = document.querySelectorAll(".nav-btn[data-filter]");
@@ -56,10 +57,14 @@ function cambiarModoGestion(habilitado) {
     restablecerFormularioEquipo();
     mensajeEquipo.textContent = "";
     mensajeVenta.textContent = "";
+    if (listaVentas) {
+      listaVentas.replaceChildren();
+    }
   }
   renderizarEquipos();
   if (habilitado) {
     cargarEstadisticas();
+    cargarVentasEquipos();
   }
 }
 
@@ -199,6 +204,54 @@ async function cargarEstadisticas() {
     document.getElementById("stat-operaciones").textContent = stats.total_operaciones;
   } catch (error) {
     mensajeEquipo.textContent = `No fue posible cargar los indicadores: ${error.message}`;
+  }
+}
+
+async function eliminarVentaEquipo(id) {
+  if (!window.confirm("¿Deseas eliminar este registro de venta?")) return;
+  try {
+    await solicitarJson(`${API_BASE_URL}/ventas_equipos/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    mensajeVenta.textContent = "Operación eliminada correctamente.";
+    await cargarEstadisticas();
+    await cargarVentasEquipos();
+  } catch (error) {
+    mensajeVenta.textContent = `No fue posible eliminar la operación: ${error.message}`;
+  }
+}
+
+async function cargarVentasEquipos() {
+  if (!listaVentas) return;
+  try {
+    const ventas = await solicitarJson(`${API_BASE_URL}/ventas_equipos`);
+    listaVentas.replaceChildren();
+    if (!Array.isArray(ventas) || ventas.length === 0) {
+      const vacio = document.createElement("p");
+      vacio.className = "empty-state";
+      vacio.textContent = "No hay ventas registradas aún.";
+      listaVentas.appendChild(vacio);
+      return;
+    }
+    ventas.forEach((venta) => {
+      const item = document.createElement("article");
+      item.className = "venta-item";
+      const equipo = equipos.find((eq) => eq.id === venta.dispositivo_id);
+      const nombreEquipo = equipo ? equipo.equipo : venta.dispositivo_id;
+      const titulo = document.createElement("strong");
+      titulo.textContent = `${nombreEquipo} — ${venta.comprador}`;
+      const detalle = document.createElement("span");
+      detalle.textContent = `Garantía: ${venta.garantia_meses} meses`;
+      const botonEliminar = document.createElement("button");
+      botonEliminar.type = "button";
+      botonEliminar.className = "btn-eliminar";
+      botonEliminar.dataset.ventaId = venta.id;
+      botonEliminar.textContent = "Eliminar";
+      item.append(titulo, detalle, botonEliminar);
+      listaVentas.appendChild(item);
+    });
+  } catch (error) {
+    mensajeVenta.textContent = `No fue posible cargar las ventas: ${error.message}`;
   }
 }
 
@@ -380,10 +433,19 @@ if (gridEquipos) {
       formularioVenta.reset();
       mensajeVenta.textContent = "Operación registrada correctamente.";
       await cargarEstadisticas();
+      await cargarVentasEquipos();
     } catch (error) {
       mensajeVenta.textContent = `No fue posible registrar la operación: ${error.message}`;
     }
   });
+
+  if (listaVentas) {
+    listaVentas.addEventListener("click", (evento) => {
+      const boton = evento.target.closest("button[data-venta-id]");
+      if (!boton || !modoGestion) return;
+      eliminarVentaEquipo(boton.dataset.ventaId);
+    });
+  }
 
   gridEquipos.addEventListener("click", (evento) => {
     const boton = evento.target.closest("button[data-action]");

@@ -100,6 +100,20 @@ async def registrar_venta_equipo(payload: VentaEquipoCreate):
     return serializar_venta(creada)
 
 
+@app.delete(
+    "/ventas_equipos/{id}",
+    summary="Eliminar movimiento de ventas_equipos",
+    description="Valida el ObjectId y elimina un movimiento registrado en ventas_equipos (HTTP 404 si no existe).",
+)
+async def eliminar_venta_equipo(id: str):
+    resultado = await ventas_equipos_collection.delete_one(
+        {"_id": validar_object_id(id)}
+    )
+    if resultado.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+    return {"mensaje": "Venta eliminada correctamente", "id": id}
+
+
 @app.get("/estadisticas")
 async def obtener_estadisticas():
     total_catalogo = await equipos_collection.count_documents({})
