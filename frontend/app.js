@@ -1,20 +1,24 @@
-const API_URL = "https://bytestore-k82g.onrender.com/equipos";
-const API_ALIADO_URL = "https://trabajo-articulo-moda.onrender.com/prendas";     
-const FALLBACK_IMG = "https://via.placeholder.com/300x180?text=Sin+Imagen";
+const API_BASE_URL = "https://bytestore-k82g.onrender.com";
+const API_ALIADO_URL = "https://trabajo-articulo-moda.onrender.com/prendas";
+const ADMIN_PASSWORD = "admin2026";
+const FALLBACK_IMG = "https://via.placeholder.com/600x360?text=ByteStore";
 
 const gridEquipos = document.getElementById("grid-equipos");
 const contadorEquipos = document.getElementById("contador-equipos");
-const panelFormulario = document.getElementById("panel-formulario");
-const catalogoPanel = document.getElementById("catalogo-panel");
-const formEquipo = document.getElementById("form-equipo");
-const mensajeEstado = document.getElementById("mensaje-estado");
+const formularioEquipo = document.getElementById("form-equipo");
+const formularioVenta = document.getElementById("form-venta");
+const herramientasAdmin = document.getElementById("herramientas-admin");
+const mensajeCatalogo = document.getElementById("mensaje-catalogo");
+const mensajeEquipo = document.getElementById("mensaje-equipo");
+const mensajeVenta = document.getElementById("mensaje-venta");
 const tituloVista = document.getElementById("titulo-vista");
-const navButtons = document.querySelectorAll(".nav-btn[data-filter]");
-const btnIrFormulario = document.getElementById("btn-ir-formulario");
-const btnCancelarFormulario = document.getElementById("btn-cancelar-formulario");
+const selectorEquipoVenta = document.getElementById("dispositivo-id");
+const botonesFiltro = document.querySelectorAll(".nav-btn[data-filter]");
 
-let todosLosRegistros = [];
+let equipos = [];
 let filtroActual = "todos";
+let modoGestion = false;
+let equipoEnEdicion = null;
 
 function formatearPrecio(valor) {
   return new Intl.NumberFormat("es-CO", {
@@ -24,239 +28,240 @@ function formatearPrecio(valor) {
   }).format(valor);
 }
 
-function establecerEstadoFormulario(habilitado) {
-  const controles = formEquipo.querySelectorAll("input, textarea, button");
-  controles.forEach((control) => {
+async function solicitarJson(url, opciones = {}) {
+  const respuesta = await fetch(url, opciones);
+  const contenido = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) {
+    const detalle = contenido && contenido.detail;
+    const mensaje = Array.isArray(detalle)
+      ? detalle.map((error) => error.msg).join(", ")
+      : detalle;
+    throw new Error(mensaje || `Error HTTP ${respuesta.status}`);
+  }
+  return contenido;
+}
+
+function cambiarModoGestion(habilitado) {
+  modoGestion = habilitado;
+  herramientasAdmin.classList.toggle("oculto", !habilitado);
+  document.getElementById("btn-admin").classList.toggle("oculto", habilitado);
+  document.getElementById("btn-cerrar-admin").classList.toggle("oculto", !habilitado);
+  formularioEquipo.querySelectorAll("input, textarea, button").forEach((control) => {
     control.disabled = !habilitado;
   });
+  formularioVenta.querySelectorAll("input, select, button").forEach((control) => {
+    control.disabled = !habilitado;
+  });
+  if (!habilitado) {
+    restablecerFormularioEquipo();
+    mensajeEquipo.textContent = "";
+    mensajeVenta.textContent = "";
+  }
+  renderizarEquipos();
+  if (habilitado) {
+    cargarEstadisticas();
+  }
 }
 
-function ocultarFormularioYMostrarCatalogo(limpiarMensaje = true) {
-  formEquipo.reset();
+function restablecerFormularioEquipo() {
+  formularioEquipo.reset();
   document.getElementById("en_vitrina").checked = true;
-  establecerEstadoFormulario(false);
-  panelFormulario.classList.add("oculto");
-  catalogoPanel.classList.remove("oculto");
-  if (limpiarMensaje) {
-    mensajeEstado.textContent = "";
+  equipoEnEdicion = null;
+  document.getElementById("titulo-form-equipo").textContent = "Crear equipo";
+  document.getElementById("btn-guardar-equipo").textContent = "Guardar equipo";
+}
+
+function equiposFiltrados() {
+  if (filtroActual === "disponibles") {
+    return equipos.filter((equipo) => equipo.en_vitrina === true);
   }
-}
-
-function mostrarFormularioYOcultarCatalogo() {
-  mensajeEstado.textContent = "";
-  catalogoPanel.classList.add("oculto");
-  panelFormulario.classList.remove("oculto");
-  establecerEstadoFormulario(true);
-  document.getElementById("equipo").focus();
-}
-
-function filtrarRegistros(registros, filtro) {
-  if (filtro === "vitrina") {
-    return registros.filter((item) => Boolean(item.en_vitrina) === true);
+  if (filtroActual === "agotados") {
+    return equipos.filter((equipo) => equipo.en_vitrina === false);
   }
-  if (filtro === "bodega") {
-    return registros.filter((item) => Boolean(item.en_vitrina) === false);
+  return equipos;
+}
+
+function actualizarTitulo() {
+  const titulos = {
+    todos: "Catálogo ByteStore",
+    disponibles: "Equipos Disponibles",
+    agotados: "Equipos Agotados",
+  };
+  tituloVista.textContent = titulos[filtroActual];
+}
+
+function crearTarjetaEquipo(equipo) {
+  const tarjeta = document.createElement("article");
+  tarjeta.className = "card";
+
+  const imagen = document.createElement("img");
+  imagen.className = "card-img";
+  imagen.alt = equipo.equipo;
+  imagen.src = equipo.imagen_url || FALLBACK_IMG;
+  imagen.addEventListener("error", () => {
+    imagen.src = FALLBACK_IMG;
+  }, { once: true });
+
+  const encabezado = document.createElement("div");
+  encabezado.className = "card-top";
+  const titulo = document.createElement("h2");
+  titulo.className = "card-titulo";
+  titulo.textContent = equipo.equipo;
+  const estado = document.createElement("span");
+  estado.className = `badge ${equipo.en_vitrina ? "badge-vitrina" : "badge-bodega"}`;
+  estado.textContent = equipo.en_vitrina ? "Disponible" : "Agotado";
+  encabezado.append(titulo, estado);
+
+  const especificaciones = document.createElement("p");
+  especificaciones.className = "card-specs";
+  especificaciones.textContent = equipo.especificaciones;
+  const precio = document.createElement("p");
+  precio.className = "card-precio";
+  precio.textContent = formatearPrecio(equipo.precio);
+
+  tarjeta.append(imagen, encabezado, especificaciones, precio);
+  if (modoGestion) {
+    const acciones = document.createElement("div");
+    acciones.className = "card-acciones";
+    acciones.append(
+      crearBotonAccion("Editar", "editar", equipo.id, "btn-estado"),
+      crearBotonAccion(
+        equipo.en_vitrina ? "Marcar agotado" : "Marcar disponible",
+        "estado",
+        equipo.id,
+        "btn-estado",
+      ),
+      crearBotonAccion("Eliminar", "eliminar", equipo.id, "btn-eliminar"),
+    );
+    tarjeta.appendChild(acciones);
   }
-  return registros;
+  return tarjeta;
 }
 
-function actualizarTituloFiltro(filtro) {
-  if (filtro === "vitrina") {
-    tituloVista.textContent = "Equipos en Vitrina";
-  } else if (filtro === "bodega") {
-    tituloVista.textContent = "Equipos en Bodega";
-  } else {
-    tituloVista.textContent = "Inventario General";
-  }
+function crearBotonAccion(texto, accion, id, clase) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = clase;
+  boton.dataset.action = accion;
+  boton.dataset.id = id;
+  boton.textContent = texto;
+  return boton;
 }
 
-function aplicarFiltro(filtro = filtroActual) {
-  filtroActual = filtro;
-  actualizarTituloFiltro(filtro);
-  const filtrados = filtrarRegistros(todosLosRegistros, filtro);
-  renderizarTarjetas(filtrados);
-}
-
-async function cargarEquipos(filtro = filtroActual) {
-  filtroActual = filtro;
-
-  try {
-    const res = await fetch(API_URL);
-    if (!res.ok) throw new Error("No se pudieron cargar los equipos");
-    todosLosRegistros = await res.json();
-    contadorEquipos.textContent = todosLosRegistros.length;
-    aplicarFiltro(filtroActual);
-  } catch (error) {
-    gridEquipos.innerHTML = `<p>Error conectando con el servidor: ${error.message}</p>`;
-  }
-}
-
-function renderizarTarjetas(equipos) {
-  if (equipos.length === 0) {
-    gridEquipos.innerHTML = `<p>No hay equipos registrados en esta vista.</p>`;
+function renderizarEquipos() {
+  const filtrados = equiposFiltrados();
+  gridEquipos.replaceChildren();
+  contadorEquipos.textContent = String(equipos.length);
+  if (filtrados.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "empty-state";
+    vacio.textContent = "No hay equipos registrados en esta categoría.";
+    gridEquipos.appendChild(vacio);
     return;
   }
-
-  gridEquipos.innerHTML = equipos
-    .map((item) => {
-      const badgeClass = item.en_vitrina ? "badge-vitrina" : "badge-bodega";
-      const textoEstado = item.en_vitrina ? "En Vitrina" : "Bodega";
-      const textoBoton = item.en_vitrina ? "Mover a Bodega" : "Pasar a Vitrina";
-      const imgSrc = item.imagen_url && item.imagen_url.trim() ? item.imagen_url.trim() : FALLBACK_IMG;
-
-      return `
-        <article class="card">
-          <img
-            src="${escaparHtml(imgSrc)}"
-            alt="${escaparHtml(item.equipo)}"
-            class="card-img"
-            onerror="this.src='${FALLBACK_IMG}'"
-          />
-          <div class="card-top">
-            <h3 class="card-titulo">${escaparHtml(item.equipo)}</h3>
-            <span class="badge ${badgeClass}">${textoEstado}</span>
-          </div>
-          <p class="card-specs">${escaparHtml(item.especificaciones)}</p>
-          <p class="card-precio">${formatearPrecio(item.precio)}</p>
-          <div class="card-acciones">
-            <button
-              type="button"
-              class="btn-estado"
-              onclick="cambiarEstado('${item.id}', ${!item.en_vitrina})"
-            >
-              ${textoBoton}
-            </button>
-            <button
-              type="button"
-              class="btn-eliminar"
-              onclick="eliminarEquipo('${item.id}')"
-            >
-              Eliminar
-            </button>
-          </div>
-        </article>
-      `;
-    })
-    .join("");
+  filtrados.forEach((equipo) => gridEquipos.appendChild(crearTarjetaEquipo(equipo)));
 }
 
-function escaparHtml(texto) {
-  const div = document.createElement("div");
-  div.textContent = texto ?? "";
-  return div.innerHTML;
-}
-
-if (formEquipo) {
-  formEquipo.addEventListener("submit", async (e) => {
-    e.preventDefault();
-
-    const nuevoEquipo = {
-      equipo: document.getElementById("equipo").value.trim(),
-      especificaciones: document.getElementById("especificaciones").value.trim(),
-      precio: Number(document.getElementById("precio").value),
-      en_vitrina: document.getElementById("en_vitrina").checked,
-      imagen_url: document.getElementById("imagen-url").value.trim(),
-    };
-
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nuevoEquipo),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.detail || "No se pudo guardar el equipo");
-      }
-
-      await cargarEquipos(filtroActual);
-      ocultarFormularioYMostrarCatalogo(true);
-    } catch (error) {
-      mensajeEstado.textContent = `Error: ${error.message}`;
-    }
+function actualizarSelectorVentas() {
+  selectorEquipoVenta.replaceChildren();
+  const opcionInicial = document.createElement("option");
+  opcionInicial.value = "";
+  opcionInicial.textContent = "Selecciona un equipo";
+  selectorEquipoVenta.appendChild(opcionInicial);
+  equipos.forEach((equipo) => {
+    const opcion = document.createElement("option");
+    opcion.value = equipo.id;
+    opcion.textContent = `${equipo.equipo}${equipo.en_vitrina ? "" : " (Agotado)"}`;
+    selectorEquipoVenta.appendChild(opcion);
   });
 }
 
-async function cambiarEstado(id, nuevoEstadoEnVitrina) {
+async function cargarEquipos() {
+  mensajeCatalogo.textContent = "Cargando catálogo...";
   try {
-    const res = await fetch(`${API_URL}/${id}/estado`, {
+    equipos = await solicitarJson(`${API_BASE_URL}/equipos`);
+    mensajeCatalogo.textContent = "";
+    actualizarSelectorVentas();
+    actualizarTitulo();
+    renderizarEquipos();
+  } catch (error) {
+    mensajeCatalogo.textContent = `No fue posible cargar el catálogo: ${error.message}`;
+    gridEquipos.replaceChildren();
+  }
+}
+
+async function cargarEstadisticas() {
+  try {
+    const stats = await solicitarJson(`${API_BASE_URL}/estadisticas`);
+    document.getElementById("stat-catalogo").textContent = stats.total_catalogo;
+    document.getElementById("stat-disponibles").textContent = stats.activos_disponibles;
+    document.getElementById("stat-agotados").textContent = stats.inactivos_agotados;
+    document.getElementById("stat-operaciones").textContent = stats.total_operaciones;
+  } catch (error) {
+    mensajeEquipo.textContent = `No fue posible cargar los indicadores: ${error.message}`;
+  }
+}
+
+function cargarEquipoEnFormulario(id) {
+  const equipo = equipos.find((registro) => registro.id === id);
+  if (!equipo) return;
+  equipoEnEdicion = id;
+  document.getElementById("equipo").value = equipo.equipo;
+  document.getElementById("especificaciones").value = equipo.especificaciones;
+  document.getElementById("precio").value = equipo.precio;
+  document.getElementById("imagen-url").value = equipo.imagen_url;
+  document.getElementById("en_vitrina").checked = equipo.en_vitrina;
+  document.getElementById("titulo-form-equipo").textContent = "Editar equipo";
+  document.getElementById("btn-guardar-equipo").textContent = "Guardar cambios";
+  herramientasAdmin.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function cambiarEstadoEquipo(id, disponible) {
+  try {
+    await solicitarJson(`${API_BASE_URL}/equipos/${encodeURIComponent(id)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ en_vitrina: nuevoEstadoEnVitrina }),
+      body: JSON.stringify({ en_vitrina: disponible }),
     });
-    if (!res.ok) throw new Error("No se pudo actualizar el estado");
-    await cargarEquipos(filtroActual);
+    await cargarEquipos();
+    await cargarEstadisticas();
   } catch (error) {
-    console.error(error);
+    mensajeCatalogo.textContent = `No fue posible actualizar el equipo: ${error.message}`;
   }
 }
 
 async function eliminarEquipo(id) {
+  if (!window.confirm("¿Deseas eliminar este equipo del catálogo?")) return;
   try {
-    const res = await fetch(`${API_URL}/${id}`, {
+    await solicitarJson(`${API_BASE_URL}/equipos/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
-    if (!res.ok) throw new Error("No se pudo eliminar el equipo");
-    await cargarEquipos(filtroActual);
+    await cargarEquipos();
+    await cargarEstadisticas();
   } catch (error) {
-    console.error(error);
+    mensajeCatalogo.textContent = `No fue posible eliminar el equipo: ${error.message}`;
   }
 }
 
-if (formEquipo) {
-  navButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      navButtons.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      ocultarFormularioYMostrarCatalogo(true);
-      aplicarFiltro(btn.dataset.filter);
-    });
-  });
-
-  btnIrFormulario.addEventListener("click", () => {
-    mostrarFormularioYOcultarCatalogo();
-  });
-
-  btnCancelarFormulario.addEventListener("click", () => {
-    ocultarFormularioYMostrarCatalogo(true);
-  });
-}
-
 async function cargarServiciosAliados() {
-  const contenedorAliados = document.getElementById("contenedor-aliados");
-  const estadoAliados = document.getElementById("estado-aliados");
-
-  if (!contenedorAliados || !estadoAliados) return;
-
-  estadoAliados.style.display = "block";
-  estadoAliados.textContent = "Consultando productos del servidor aliado...";
-  contenedorAliados.innerHTML = "";
+  const contenedor = document.getElementById("contenedor-aliados");
+  const estado = document.getElementById("estado-aliados");
+  if (!contenedor || !estado) return;
+  estado.textContent = "Consultando servicios de Estilo Urbano...";
+  contenedor.replaceChildren();
 
   try {
-    const respuesta = await fetch(API_ALIADO_URL);
-    if (!respuesta.ok) {
-      throw new Error(`El servidor aliado respondió con estado HTTP ${respuesta.status}`);
+    const respuesta = await solicitarJson(API_ALIADO_URL);
+    const registros = Array.isArray(respuesta) ? respuesta : respuesta.value;
+    if (!Array.isArray(registros)) {
+      throw new Error("La respuesta externa no contiene una lista de servicios");
     }
-
-    const respuestaAliado = await respuesta.json();
-    const productos = Array.isArray(respuestaAliado)
-      ? respuestaAliado
-      : respuestaAliado.value;
-    if (!Array.isArray(productos)) {
-      throw new Error("La respuesta del servidor aliado no contiene una lista de productos");
-    }
-
-    if (productos.length === 0) {
-      estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene productos publicados.";
+    if (registros.length === 0) {
+      estado.textContent = "El equipo aliado no tiene servicios publicados actualmente.";
       return;
     }
 
-    estadoAliados.style.display = "none";
-    productos.forEach((item) => {
-      const titulo = item.prenda || "Producto Aliado";
-      const detalle = item.talla ? `Talla: ${item.talla}` : "Disponible en red";
-
+    registros.forEach((registro) => {
       const tarjeta = document.createElement("article");
       tarjeta.className = "card tarjeta-aliada";
       const etiqueta = document.createElement("span");
@@ -265,14 +270,12 @@ async function cargarServiciosAliados() {
 
       const imagen = document.createElement("img");
       imagen.className = "card-img";
-      imagen.alt = titulo;
+      imagen.alt = registro.prenda || registro.nombre || "Servicio de Estilo Urbano";
       imagen.src = FALLBACK_IMG;
-      if (typeof item.imagen_url === "string") {
+      if (typeof registro.imagen_url === "string") {
         try {
-          const urlImagen = new URL(item.imagen_url);
-          if (urlImagen.protocol === "https:" || urlImagen.protocol === "http:") {
-            imagen.src = urlImagen.href;
-          }
+          const url = new URL(registro.imagen_url);
+          if (url.protocol === "https:") imagen.src = url.href;
         } catch {
           imagen.src = FALLBACK_IMG;
         }
@@ -281,50 +284,127 @@ async function cargarServiciosAliados() {
         imagen.src = FALLBACK_IMG;
       }, { once: true });
 
-      const cuerpo = document.createElement("div");
-      cuerpo.className = "card-body";
-
-      const encabezado = document.createElement("h3");
-      encabezado.textContent = titulo;
-      cuerpo.appendChild(encabezado);
-
-      const descripcion = document.createElement("p");
-      descripcion.textContent = detalle;
-      cuerpo.appendChild(descripcion);
-
-      const precio = Number(item.precio);
-      if (item.precio !== null && item.precio !== undefined && item.precio !== "" && Number.isFinite(precio)) {
-        const textoPrecio = document.createElement("p");
-        textoPrecio.className = "precio";
-        const etiquetaPrecio = document.createElement("strong");
-        etiquetaPrecio.textContent = "Valor: ";
-        textoPrecio.append(etiquetaPrecio, document.createTextNode(formatearPrecio(precio)));
-        cuerpo.appendChild(textoPrecio);
+      const titulo = document.createElement("h3");
+      titulo.className = "card-titulo";
+      titulo.textContent = registro.prenda || registro.nombre || registro.producto || "Servicio aliado";
+      const detalle = document.createElement("p");
+      detalle.className = "card-specs";
+      detalle.textContent = registro.descripcion || (registro.talla ? `Talla: ${registro.talla}` : "Servicio recomendado");
+      tarjeta.append(etiqueta, imagen, titulo, detalle);
+      if (registro.precio !== undefined && Number.isFinite(Number(registro.precio))) {
+        const precio = document.createElement("p");
+        precio.className = "card-precio";
+        precio.textContent = formatearPrecio(Number(registro.precio));
+        tarjeta.appendChild(precio);
       }
-
-      tarjeta.append(etiqueta, imagen, cuerpo);
-
-      contenedorAliados.appendChild(tarjeta);
+      contenedor.appendChild(tarjeta);
     });
+    estado.textContent = "";
   } catch (error) {
-    console.error("Error de interoperabilidad con API aliada:", error);
-    estadoAliados.style.display = "block";
-    estadoAliados.textContent = `No fue posible cargar los productos aliados en este momento. Detalle técnico: ${
-      error instanceof Error ? error.message : String(error)
-    }`;
+    estado.textContent = `No fue posible cargar servicios aliados: ${error.message}`;
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  if (formEquipo) {
-    ocultarFormularioYMostrarCatalogo(true);
-    cargarEquipos("todos");
-  }
+if (gridEquipos) {
+  botonesFiltro.forEach((boton) => {
+    boton.addEventListener("click", () => {
+      botonesFiltro.forEach((item) => item.classList.remove("active"));
+      boton.classList.add("active");
+      filtroActual = boton.dataset.filter;
+      actualizarTitulo();
+      renderizarEquipos();
+    });
+  });
 
-  cargarServiciosAliados();
+  document.getElementById("btn-admin").addEventListener("click", () => {
+    const clave = window.prompt("Ingresa la clave administrativa:");
+    if (clave === ADMIN_PASSWORD) {
+      cambiarModoGestion(true);
+    } else if (clave !== null) {
+      window.alert("Clave incorrecta.");
+    }
+  });
 
+  document.getElementById("btn-cerrar-admin").addEventListener("click", () => {
+    cambiarModoGestion(false);
+  });
+
+  document.getElementById("btn-cancelar-formulario").addEventListener("click", () => {
+    restablecerFormularioEquipo();
+    mensajeEquipo.textContent = "";
+  });
+
+  formularioEquipo.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const datos = {
+      equipo: document.getElementById("equipo").value.trim(),
+      especificaciones: document.getElementById("especificaciones").value.trim(),
+      precio: Number(document.getElementById("precio").value),
+      imagen_url: document.getElementById("imagen-url").value.trim(),
+      en_vitrina: document.getElementById("en_vitrina").checked,
+    };
+    const editando = equipoEnEdicion !== null;
+    const url = editando
+      ? `${API_BASE_URL}/equipos/${encodeURIComponent(equipoEnEdicion)}`
+      : `${API_BASE_URL}/equipos`;
+    mensajeEquipo.textContent = editando ? "Actualizando equipo..." : "Guardando equipo...";
+    try {
+      await solicitarJson(url, {
+        method: editando ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos),
+      });
+      restablecerFormularioEquipo();
+      mensajeEquipo.textContent = editando ? "Equipo actualizado." : "Equipo creado.";
+      await cargarEquipos();
+      await cargarEstadisticas();
+    } catch (error) {
+      mensajeEquipo.textContent = `No fue posible guardar el equipo: ${error.message}`;
+    }
+  });
+
+  formularioVenta.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const datos = {
+      dispositivo_id: selectorEquipoVenta.value,
+      comprador: document.getElementById("comprador").value.trim(),
+      garantia_meses: Number(document.getElementById("garantia-meses").value),
+    };
+    mensajeVenta.textContent = "Registrando operación...";
+    try {
+      await solicitarJson(`${API_BASE_URL}/ventas_equipos`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos),
+      });
+      formularioVenta.reset();
+      mensajeVenta.textContent = "Operación registrada correctamente.";
+      await cargarEstadisticas();
+    } catch (error) {
+      mensajeVenta.textContent = `No fue posible registrar la operación: ${error.message}`;
+    }
+  });
+
+  gridEquipos.addEventListener("click", (evento) => {
+    const boton = evento.target.closest("button[data-action]");
+    if (!boton || !modoGestion) return;
+    const { action, id } = boton.dataset;
+    if (action === "editar") cargarEquipoEnFormulario(id);
+    if (action === "eliminar") eliminarEquipo(id);
+    if (action === "estado") {
+      const equipo = equipos.find((registro) => registro.id === id);
+      if (equipo) cambiarEstadoEquipo(id, !equipo.en_vitrina);
+    }
+  });
+
+  document.getElementById("btn-recargar-aliados").addEventListener("click", cargarServiciosAliados);
+  cambiarModoGestion(false);
+  cargarEquipos();
+} else {
   const btnRecargarAliados = document.getElementById("btn-recargar-aliados");
   if (btnRecargarAliados) {
     btnRecargarAliados.addEventListener("click", cargarServiciosAliados);
   }
-});
+}
+
+cargarServiciosAliados();

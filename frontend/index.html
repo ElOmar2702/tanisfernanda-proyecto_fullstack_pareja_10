@@ -3,100 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ByteStore — Gestión de Equipos</title>
+  <meta name="theme-color" content="#0f294a" />
+  <title>ByteStore | Catálogo Tech</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
-    <nav class="navbar">
-      <div class="brand">
-        <img
-          src="imagenes/BS.jpeg"
-          alt="Logo ByteStore"
-          id="logo-bytestore"
-          class="brand-logo"
-        />
-        
-      </div>
+    <nav class="navbar" aria-label="Navegación principal">
+      <a class="brand" href="index.html" aria-label="ByteStore, inicio">
+        <img src="imagenes/BS.jpeg" alt="Logo oficial ByteStore" class="brand-logo" />
+        <span class="brand-name"><small>Catálogo Tech</small></span>
+      </a>
 
       <ul class="nav-links">
-        <li><button type="button" class="nav-btn active" data-filter="todos">Inventario</button></li>
-        <li><button type="button" class="nav-btn" data-filter="vitrina">En Vitrina</button></li>
-        <li><button type="button" class="nav-btn" data-filter="bodega">Bodega</button></li>
-        <li><a href="seccion-aliados.html" class="nav-btn1">Aliados</a></li>
-        <li><button type="button" class="nav-btn cta-btn" id="btn-ir-formulario">Ingresar Equipo</button></li>
+        <li><button type="button" class="nav-btn active" data-filter="todos">Todos</button></li>
+        <li><button type="button" class="nav-btn" data-filter="disponibles"> Disponibles</button></li>
+        <li><button type="button" class="nav-btn" data-filter="agotados">Agotados</button></li>
+        <li><a href="#servicios-aliados" class="nav-btn1">Servicios Aliados</a></li>
+        <li><button type="button" class="nav-btn cta-btn" id="btn-admin">Modo Gestión</button></li>
+        <li><button type="button" class="nav-btn close-admin-btn oculto" id="btn-cerrar-admin">Cerrar Modo Gestión</button></li>
       </ul>
 
       <div class="contador-box">
-        Total registrados: <strong id="contador-equipos">0</strong>
+        Equipos: <strong id="contador-equipos">0</strong>
       </div>
     </nav>
   </header>
 
   <main class="layout">
-    <aside class="form-panel oculto" id="panel-formulario">
-      <h2>Ingresar Equipo</h2>
-      <form id="form-equipo">
-        <div class="campo">
-          <label for="equipo">Equipo</label>
-          <input type="text" id="equipo" name="equipo" placeholder="Ej. Laptop Gamer ASUS TUF" required disabled />
+    <section id="herramientas-admin" class="admin-tools oculto" aria-label="Herramientas de administración">
+      <div class="catalogo-header">
+        <div>
+          <span class="admin-label">Administración</span>
+          <h1>Panel de Gestión</h1>
         </div>
+      </div>
 
-        <div class="campo">
-          <label for="especificaciones">Especificaciones</label>
-          <textarea id="especificaciones" name="especificaciones" rows="3" placeholder="Ej. Ryzen 7, 16GB RAM, RTX 4060, 1TB SSD" required disabled></textarea>
+      <section class="dashboard" aria-labelledby="titulo-indicadores">
+        <h2 id="titulo-indicadores">Indicadores</h2>
+        <div class="dashboard-grid">
+          <article class="stat-card"><span>Catálogo</span><strong id="stat-catalogo">—</strong></article>
+          <article class="stat-card"><span>Disponibles</span><strong id="stat-disponibles">—</strong></article>
+          <article class="stat-card"><span>Agotados</span><strong id="stat-agotados">—</strong></article>
+          <article class="stat-card"><span>Operaciones</span><strong id="stat-operaciones">—</strong></article>
         </div>
+      </section>
 
-        <div class="campo">
-          <label for="precio">Precio (COP)</label>
-          <input type="number" id="precio" name="precio" min="1" step="0.01" placeholder="Ej. 4200000" required disabled />
-        </div>
+      <div class="admin-forms">
+        <section class="form-panel">
+          <h2 id="titulo-form-equipo">Crear equipo</h2>
+          <form id="form-equipo">
+            <div class="campo">
+              <label for="equipo">Nombre del equipo</label>
+              <input type="text" id="equipo" name="equipo" minlength="2" maxlength="120" required />
+            </div>
+            <div class="campo">
+              <label for="especificaciones">Especificaciones</label>
+              <textarea id="especificaciones" name="especificaciones" rows="3" minlength="2" maxlength="400" required></textarea>
+            </div>
+            <div class="campo">
+              <label for="precio">Precio (COP)</label>
+              <input type="number" id="precio" name="precio" min="0.01" step="0.01" required />
+            </div>
+            <div class="campo">
+              <label for="imagen-url">URL pública de imagen (HTTPS)</label>
+              <input type="url" id="imagen-url" name="imagen_url" placeholder="https://ejemplo.com/imagen.jpg" required />
+            </div>
+            <div class="campo-check">
+              <input type="checkbox" id="en_vitrina" name="en_vitrina" checked />
+              <label for="en_vitrina">Disponible</label>
+            </div>
+            <div class="form-acciones">
+              <button type="submit" class="btn-guardar" id="btn-guardar-equipo">Guardar equipo</button>
+              <button type="button" class="btn-cancelar" id="btn-cancelar-formulario">Cancelar edición</button>
+            </div>
+          </form>
+          <p id="mensaje-equipo" class="mensaje-estado" aria-live="polite"></p>
+        </section>
 
-        <div class="campo">
-          <label for="imagen-url">URL de la Imagen</label>
-          <input type="url" id="imagen-url" name="imagen_url" placeholder="https://ejemplo.com/imagen.jpg" required disabled />
-        </div>
-
-        <div class="campo-check">
-          <input type="checkbox" id="en_vitrina" name="en_vitrina" checked disabled />
-          <label for="en_vitrina">Disponible en vitrina</label>
-        </div>
-
-        <div class="form-acciones">
-          <button type="submit" class="btn-guardar" disabled>Guardar Equipo</button>
-          <button type="button" class="btn-cancelar" id="btn-cancelar-formulario" disabled>Cancelar / Volver al Catálogo</button>
-        </div>
-      </form>
-      <p id="mensaje-estado" class="mensaje-estado" aria-live="polite"></p>
-    </aside>
+        <section class="form-panel">
+          <h2>Registrar </h2>
+          <form id="form-venta">
+            <div class="campo">
+              <label for="dispositivo-id">Equipo</label>
+              <select id="dispositivo-id" name="dispositivo_id" required>
+                <option value="">Selecciona un equipo</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="comprador">Comprador</label>
+              <input type="text" id="comprador" name="comprador" minlength="2" maxlength="120" required />
+            </div>
+            <div class="campo">
+              <label for="garantia-meses">Garantía (meses)</label>
+              <input type="number" id="garantia-meses" name="garantia_meses" min="1" step="1" required />
+            </div>
+            <button type="submit" class="btn-guardar">Registrar</button>
+          </form>
+          <p id="mensaje-venta" class="mensaje-estado" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
 
     <section class="catalogo-panel" id="catalogo-panel">
       <div class="catalogo-header">
-        <h1 id="titulo-vista">Inventario General</h1>
-        <span id="subtitulo-vista" class="subtitulo">Mostrando equipos en MongoDB</span>
+        <div>
+          
+          <h1 id="titulo-vista">Catálogo ByteStore</h1>
+        </div>
+        <span id="subtitulo-vista" class="subtitulo">Tecnología para cada necesidad</span>
       </div>
-
+      <p id="mensaje-catalogo" class="mensaje-estado" aria-live="polite"></p>
       <div id="grid-equipos" class="cards-grid"></div>
     </section>
 
-    <section id="seccion-aliados" class="seccion-externa">
-  <div class="encabezado-aliados">
-    <div>
-      <span class="badge-externo">API Externa Conectada</span>
-      <h2>Servicios Recomendados (Empresa Aliada)</h2>
-      <p>Información sincronizada en tiempo real desde el servidor público de nuestro aliado comercial.</p>
-    </div>
-    <button id="btn-recargar-aliados" class="btn-secundario" type="button">
-      Actualizar Aliados
-    </button>
-  </div>
-
-  <div id="estado-aliados" class="mensaje-estado">
-    Conectando con el servidor externo del aliado...
-  </div>
-
-  <div id="contenedor-aliados" class="grid-tarjetas"></div>
-</section>
+    <section id="servicios-aliados" class="seccion-externa">
+      <div class="encabezado-aliados">
+        <div>
+          <span class="badge-externo">Integración de API externa</span>
+          <h2>Servicios Aliados</h2>
+          
+        </div>
+        <button id="btn-recargar-aliados" class="btn-secundario" type="button">Actualizar aliados</button>
+      </div>
+      <div id="estado-aliados" class="mensaje-estado" aria-live="polite">Conectando con el equipo aliado...</div>
+      <div id="contenedor-aliados" class="cards-grid"></div>
+    </section>
   </main>
 
   <script src="app.js"></script>

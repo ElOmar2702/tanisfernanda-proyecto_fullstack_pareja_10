@@ -1,18 +1,23 @@
+from datetime import datetime, timezone
 from typing import Optional
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from database import equipos_collection
+from database import equipos_collection, ventas_equipos_collection
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from models import (
     DispositivoCreate,
     DispositivoResponse,
-    DispositivoUpdateEstado,
+    DispositivoUpdate,
+    VentaEquipoCreate,
+    VentaEquipoResponse,
     serializar_dispositivo,
+    serializar_venta,
 )
+from pymongo import ReturnDocument
 
-app = FastAPI(title="ByteStore API - Equipos", version="1.0.0")
+app = FastAPI(title="ByteStore API - Equipos", version="2.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -26,7 +31,7 @@ app.add_middleware(
 def validar_object_id(id_str: str) -> ObjectId:
     try:
         return ObjectId(id_str)
-    except InvalidId:
+    except (InvalidId, TypeError):
         raise HTTPException(status_code=400, detail="ID de equipo no válido")
 
 
@@ -34,35 +39,73 @@ def validar_object_id(id_str: str) -> ObjectId:
 async def listar_equipos(en_vitrina: Optional[bool] = Query(default=None)):
     filtro = {} if en_vitrina is None else {"en_vitrina": en_vitrina}
     cursor = equipos_collection.find(filtro)
-    equipos = [serializar_dispositivo(doc) async for doc in cursor]
-    return equipos
+    return [serializar_dispositivo(doc) async for doc in cursor]
 
 
 @app.post("/equipos", response_model=DispositivoResponse, status_code=201)
 async def crear_equipo(payload: DispositivoCreate):
-    nuevo_doc = payload.model_dump()
-    resultado = await equipos_collection.insert_one(nuevo_doc)
+    resultado = await equipos_collection.insert_one(payload.model_dump())
     creado = await equipos_collection.find_one({"_id": resultado.inserted_id})
     return serializar_dispositivo(creado)
 
 
-@app.put("/equipos/{id}/estado", response_model=DispositivoResponse)
-async def cambiar_estado_equipo(id: str, payload: DispositivoUpdateEstado):
-    oid = validar_object_id(id)
+@app.put("/equipos/{id}", response_model=DispositivoResponse)
+async def actualizar_equipo(id: str, payload: DispositivoUpdate):
     actualizado = await equipos_collection.find_one_and_update(
-        {"_id": oid},
-        {"$set": {"en_vitrina": payload.en_vitrina}},
-        return_document=True,
+        {"_id": validar_object_id(id)},
+        {"$set": payload.model_dump(exclude_unset=True)},
+        return_document=ReturnDocument.AFTER,
     )
-    if not actualizado:
+    if actualizado is None:
         raise HTTPException(status_code=404, detail="Equipo no encontrado")
     return serializar_dispositivo(actualizado)
 
 
 @app.delete("/equipos/{id}")
 async def eliminar_equipo(id: str):
-    oid = validar_object_id(id)
-    resultado = await equipos_collection.delete_one({"_id": oid})
+    resultado = await equipos_collection.delete_one({"_id": validar_object_id(id)})
     if resultado.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Equipo no encontrado")
     return {"mensaje": "Equipo eliminado correctamente", "id": id}
+
+
+@app.get("/ventas_equipos", response_model=list[VentaEquipoResponse])
+async def listar_ventas_equipos():
+    cursor = ventas_equipos_collection.find().sort("fecha", -1)
+    return [serializar_venta(doc) async for doc in cursor]
+
+
+@app.post(
+    "/ventas_equipos",
+    response_model=VentaEquipoResponse,
+    status_code=201,
+)
+async def registrar_venta_equipo(payload: VentaEquipoCreate):
+    dispositivo_id = validar_object_id(payload.dispositivo_id)
+    dispositivo = await equipos_collection.find_one({"_id": dispositivo_id})
+    if dispositivo is None:
+        raise HTTPException(status_code=404, detail="Equipo no encontrado")
+
+    venta = payload.model_dump()
+    venta["fecha"] = datetime.now(timezone.utc)
+    resultado = await ventas_equipos_collection.insert_one(venta)
+    creada = await ventas_equipos_collection.find_one({"_id": resultado.inserted_id})
+    return serializar_venta(creada)
+
+
+@app.get("/estadisticas")
+async def obtener_estadisticas():
+    total_catalogo = await equipos_collection.count_documents({})
+    activos_disponibles = await equipos_collection.count_documents(
+        {"en_vitrina": True}
+    )
+    inactivos_agotados = await equipos_collection.count_documents(
+        {"en_vitrina": False}
+    )
+    total_operaciones = await ventas_equipos_collection.count_documents({})
+    return {
+        "total_catalogo": total_catalogo,
+        "activos_disponibles": activos_disponibles,
+        "inactivos_agotados": inactivos_agotados,
+        "total_operaciones": total_operaciones,
+    }
