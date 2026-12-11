@@ -22,4 +22,4 @@ URL GITHUB NOSOTROS: https://github.com/ElOmar2702/tanisfernanda-proyecto_fullst
 
 Los registros de equipos requieren nombres y especificaciones de al menos dos caracteres, precio positivo y `imagen_url` con una dirección pública HTTPS. FastAPI devuelve errores de validación HTTP 422 para datos inválidos.
 
-ya me ves omar ?
+
