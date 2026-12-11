@@ -73,9 +73,14 @@ class DispositivoResponse(BaseModel):
 
 
 class VentaEquipoCreate(BaseModel):
-    dispositivo_id: str = Field(..., min_length=1)
+    dispositivo_id: str = Field(..., min_length=24, max_length=24)
     comprador: str = Field(..., min_length=2, max_length=120)
     garantia_meses: int = Field(..., gt=0)
+
+    @field_validator("dispositivo_id", "comprador", mode="before")
+    @classmethod
+    def limpiar_texto(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 
 class VentaEquipoResponse(BaseModel):

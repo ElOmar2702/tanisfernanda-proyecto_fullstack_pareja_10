@@ -69,7 +69,12 @@ async def eliminar_equipo(id: str):
     return {"mensaje": "Equipo eliminado correctamente", "id": id}
 
 
-@app.get("/ventas_equipos", response_model=list[VentaEquipoResponse])
+@app.get(
+    "/ventas_equipos",
+    response_model=list[VentaEquipoResponse],
+    summary="Listar movimientos de ventas_equipos",
+    description="Retorna todos los movimientos registrados en la colección ventas_equipos ordenados por fecha descendente.",
+)
 async def listar_ventas_equipos():
     cursor = ventas_equipos_collection.find().sort("fecha", -1)
     return [serializar_venta(doc) async for doc in cursor]
@@ -79,6 +84,8 @@ async def listar_ventas_equipos():
     "/ventas_equipos",
     response_model=VentaEquipoResponse,
     status_code=201,
+    summary="Registrar venta en ventas_equipos",
+    description="Valida que exista el equipo referenciado en la colección equipos (HTTP 404 si no existe) y registra el movimiento.",
 )
 async def registrar_venta_equipo(payload: VentaEquipoCreate):
     dispositivo_id = validar_object_id(payload.dispositivo_id)

@@ -17,7 +17,7 @@
 
       <ul class="nav-links">
         <li><button type="button" class="nav-btn active" data-filter="todos">Todos</button></li>
-        <li><button type="button" class="nav-btn" data-filter="disponibles"> Disponibles</button></li>
+        <li><button type="button" class="nav-btn" data-filter="disponibles">Disponibles</button></li>
         <li><button type="button" class="nav-btn" data-filter="agotados">Agotados</button></li>
         <li><a href="#servicios-aliados" class="nav-btn1">Servicios Aliados</a></li>
         <li><button type="button" class="nav-btn cta-btn" id="btn-admin">Modo Gestión</button></li>
@@ -82,7 +82,7 @@
         </section>
 
         <section class="form-panel">
-          <h2>Registrar </h2>
+          <h2>Registrar</h2>
           <form id="form-venta">
             <div class="campo">
               <label for="dispositivo-id">Equipo</label>
@@ -101,6 +101,7 @@
             <button type="submit" class="btn-guardar">Registrar</button>
           </form>
           <p id="mensaje-venta" class="mensaje-estado" aria-live="polite"></p>
+          <div id="lista-ventas" class="lista-ventas" aria-live="polite"></div>
         </section>
       </div>
     </section>
@@ -108,7 +109,6 @@
     <section class="catalogo-panel" id="catalogo-panel">
       <div class="catalogo-header">
         <div>
-          
           <h1 id="titulo-vista">Catálogo ByteStore</h1>
         </div>
         <span id="subtitulo-vista" class="subtitulo">Tecnología para cada necesidad</span>
@@ -122,7 +122,6 @@
         <div>
           <span class="badge-externo">Integración de API externa</span>
           <h2>Servicios Aliados</h2>
-          
         </div>
         <button id="btn-recargar-aliados" class="btn-secundario" type="button">Actualizar aliados</button>
       </div>
